@@ -325,7 +325,8 @@ def _legacy_encoded(text: str) -> bool:
     words = [w for w in text.split() if any(ch.isalpha() for ch in w)]
     if len(words) < 10:
         return False
-    odd = sum(1 for w in words if any(ch in _LEGACY_MARKS for ch in w.strip('"\'')))
+    # Marks inside a word ("k;ml;", "xUlm;n;h"); trailing punctuation ("however;") is prose.
+    odd = sum(1 for w in words if any(ch in _LEGACY_MARKS for ch in w.strip('"\';:,.!?()[]')[:-1]))
     return odd / len(words) >= 0.15
 
 
