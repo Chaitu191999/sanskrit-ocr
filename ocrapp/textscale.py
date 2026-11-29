@@ -57,6 +57,16 @@ def line_height(gray: Image.Image) -> float | None:
     runs = [r for r in runs if r >= 2]
     if not runs:
         return None
+    # Indic scripts hang vowel signs and halants below the headline, and the gap above
+    # them is often blank: every line splits into a tall body run and a short "satellite"
+    # run. Their median halves the line height (a 300 dpi Devanagari book page measured
+    # 16 px instead of ~50 px and was enlarged 2.9x). Satellites are far shorter than
+    # typical lines, so keep only runs of at least half the 80th-percentile height.
+    # Only on pages with many runs: on one- or two-line crops the short runs are the
+    # useful signal (enlarging those crops more reads better in the benchmark).
+    if len(runs) >= 12:
+        tall = float(np.percentile(runs, 80))
+        runs = [r for r in runs if r >= 0.5 * tall]
     return float(np.median(runs)) / s
 
 

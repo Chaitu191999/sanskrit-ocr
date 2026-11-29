@@ -208,10 +208,8 @@ class MainWindow(QWidget):
         section("Options")
         self.c_clean = CheckRow("Even out yellowed, stained or faded paper")
         self.c_rotate = CheckRow("Straighten sideways or upside-down pages")
-        self.c_text = CheckRow("Use text already inside PDFs when it is correct")
         bl.addWidget(self.c_clean)
         bl.addWidget(self.c_rotate)
-        bl.addWidget(self.c_text)
         bl.addStretch(1)
         scroll = QScrollArea()
         scroll.setWidget(body)
@@ -240,7 +238,6 @@ class MainWindow(QWidget):
         self.speed.changed.connect(lambda v: self._set("quality", v))
         self.c_clean.toggled.connect(lambda v: self._set("clean", v))
         self.c_rotate.toggled.connect(lambda v: self._set("rotate", v))
-        self.c_text.toggled.connect(lambda v: self._set("textLayer", v))
         self.b_start.clicked.connect(self._start)
         return card
 
@@ -367,7 +364,6 @@ class MainWindow(QWidget):
         self.speed.set_value(s.get("quality", "fast"))
         self.c_clean.setChecked(bool(s.get("clean")))
         self.c_rotate.setChecked(bool(s.get("rotate")))
-        self.c_text.setChecked(bool(s.get("textLayer")))
         self.theme_switch.set_value(theme.P.name)
         self._update_start()
 

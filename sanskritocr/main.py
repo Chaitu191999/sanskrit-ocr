@@ -19,10 +19,12 @@ APP_NAME = "Sanskrit OCR"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / APP_NAME
 LOG_FILE = DATA_DIR / "sanskrit.log"
 SETTINGS_FILE = Path(os.environ.get("APPDATA") or Path.home()) / APP_NAME / "settings.json"
-DEFAULTS = {"txt": True, "docx": True, "quality": "fast", "rotate": True, "textLayer": True,
+DEFAULTS = {"txt": True, "docx": True, "quality": "fast", "rotate": True,
             "clean": True, "theme": "light"}
 #: Always used, whatever is saved: Sanskrit, read with the Devanagari script model.
-FIXED = {"langs": ["san"], "model": "script/Devanagari"}
+#: PDFs are always rendered page by page and read as images: Sanskrit PDFs are often typeset
+#: in legacy fonts whose text layer is ASCII gibberish ("k;ml; xUlm;n;h").
+FIXED = {"langs": ["san"], "model": "script/Devanagari", "textLayer": False}
 
 log = logging.getLogger("sanskrit")
 

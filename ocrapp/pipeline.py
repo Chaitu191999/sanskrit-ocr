@@ -237,7 +237,9 @@ class Job:
                 if s.use_text_layer and has_usable_text_layer(pg):
                     digital = page_from_pdf_text(pg, first.rtl if first else False,
                                                  first.font if first else "Calibri")
-                    if not _complex_script(pg.get_text("text")):
+                    layer = pg.get_text("text")
+                    if not (_complex_script(layer) or _legacy_encoded(layer)
+                            or _expects_complex_script(s.langs)):
                         return digital
                 gray_pix = pg.get_pixmap(dpi=OCR_DPI, colorspace=pymupdf.csGRAY)
                 gray = Image.frombytes("L", (gray_pix.width, gray_pix.height), gray_pix.samples)
@@ -310,6 +312,26 @@ def _complex_script(text: str) -> bool:
     """True when the text has letters outside Latin and Cyrillic."""
     n = sum(1 for ch in text if ch.isalpha() and ord(ch) > 0x052F)
     return n >= 20
+
+
+#: Characters that legacy Indic font encodings (Shusha, Sanskrit 99, Kruti Dev...) put
+#: inside "words": the PDF stores ASCII codes that only look right in the original font,
+#: e.g. "k;ml; xUlm;n;h" for कामलां शूलमानाहं.
+_LEGACY_MARKS = set(';[]{}`~^|\\"=') | set("ŒÉÀÈÍÎÏÒÓÔÕÖØÙÚÛÜ≈∑∫≤…⁄˙˘ˇ¸˛∆∞")
+
+
+def _legacy_encoded(text: str) -> bool:
+    """True when a Latin-looking text layer is really a legacy font encoding."""
+    words = [w for w in text.split() if any(ch.isalpha() for ch in w)]
+    if len(words) < 10:
+        return False
+    odd = sum(1 for w in words if any(ch in _LEGACY_MARKS for ch in w.strip('"\'')))
+    return odd / len(words) >= 0.15
+
+
+def _expects_complex_script(langs: list[str]) -> bool:
+    """A language outside Latin and Cyrillic was chosen, so a Latin-only text layer is suspect."""
+    return any(BY_CODE[c].script not in ("Latin", "Cyrillic") for c in langs if c in BY_CODE)
 
 
 def _similar(a: str, b: str) -> float:

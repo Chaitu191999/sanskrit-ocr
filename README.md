@@ -11,7 +11,8 @@ Ayurvedic texts, into Word and text files. It needs no internet connection and n
 - Saves a Word document that keeps columns, headings and pictures, and/or a plain text file, next to each original.
 - Works through whole folders, including the folders inside them, using all processor cores.
 - Evens out yellowed, stained or faded paper before reading. This option is on by default, because old documents are what it is for.
-- Turns sideways or upside-down pages the right way up, and uses the text already inside a PDF when that text is correct.
+- Reads PDFs page by page as images, so books typeset in old Devanagari fonts (whose hidden text is gibberish) come out as real Unicode Sanskrit.
+- Turns sideways or upside-down pages the right way up.
 - Everything stays on your computer.
 
 ## Screenshots

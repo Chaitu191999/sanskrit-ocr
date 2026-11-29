@@ -245,7 +245,47 @@ def page_from_tsv(rows: list[dict], width: int, height: int, dpi: int) -> Page:
             xs1 = max(l.x1 for p in paras for l in p)
             ys1 = max(l.y1 for p in paras for l in p)
             blocks.append(Block(xs0, ys0, xs1, ys1, "text", paras))
-    return Page(float(width), float(height), float(dpi), blocks)
+    return Page(float(width), float(height), float(dpi), _drop_nested(blocks))
+
+
+def _drop_nested(blocks: list[Block]) -> list[Block]:
+    """Drop duplicate blocks lying mostly inside a larger block.
+
+    On Devanagari, Tesseract's layout pass sometimes returns a second, overlapping
+    block for part of a line ("सर्वरोगृहत्" again beside the full line), which would
+    print the words twice. Only blocks whose text repeats the larger block's (or has
+    no letters at all, e.g. "_" or "~") are dropped: on forms, a small box inside a
+    larger one can hold different, real text.
+    """
+    import difflib
+
+    def area(b: Block) -> float:
+        return max(0.0, b.width) * max(0.0, b.height)
+
+    def text(b: Block) -> str:
+        return "".join("".join(s.text for s in l.spans) for p in b.paras for l in p).replace(" ", "")
+
+    def repeats(small: str, big: str) -> bool:
+        if not any(ch.isalpha() for ch in small):
+            return True
+        m = difflib.SequenceMatcher(None, small, big, autojunk=False)
+        return sum(x.size for x in m.get_matching_blocks()) >= 0.6 * len(small)
+
+    keep = []
+    for b in blocks:
+        own = area(b)
+        nested = False
+        for o in blocks:
+            if o is b or area(o) <= own or own == 0:
+                continue
+            w = min(b.x1, o.x1) - max(b.x0, o.x0)
+            h = min(b.y1, o.y1) - max(b.y0, o.y0)
+            if w > 0 and h > 0 and w * h / own >= 0.6 and repeats(text(b), text(o)):
+                nested = True
+                break
+        if not nested:
+            keep.append(b)
+    return keep
 
 
 _BIDI_MARKS = {0x200E: None, 0x200F: None, 0x061C: None}
